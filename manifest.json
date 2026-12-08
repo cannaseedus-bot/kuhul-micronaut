@@ -3,6 +3,8 @@
   "name": "KUHUL Intelligence Hub",
   "version": "1.0.0",
   "description": "Shared infrastructure manifest for the KUHUL dev stack and knumatic.com application layer.",
+  "repository": "https://github.com/cannaseedus-bot/kuhul-micronaut",
+  "manifest_url": "https://raw.githubusercontent.com/cannaseedus-bot/kuhul-micronaut/main/manifest.json",
 
   "domain": {
     "infrastructure": "kuhul.dev",
