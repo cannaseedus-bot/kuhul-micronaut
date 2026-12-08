@@ -1,0 +1,60 @@
+[registry]
+version = "1.0"
+mode = "read_only"
+automatic_selection = false
+automatic_promotion = false
+execution_authority = false
+
+[providers.ollama]
+endpoint = "http://127.0.0.1:11434"
+generation = "/api/generate"
+keep_alive = 0
+transport = "http"
+
+[models.deepseek_coder]
+model = "deepseek-coder:6.7b"
+provider = "ollama"
+role = "coding_proposal"
+status = "CANDIDATE"
+capability_status = "UNMEASURED"
+admission = "SHADOW_ONLY"
+automatic_apply = false
+terminal_access = false
+
+[models.qwen35_9b]
+model = "qwen3.5:9b"
+provider = "ollama"
+role = "reasoning_candidate"
+capability_status = "UNMEASURED"
+
+[models.qwen35_4b]
+model = "qwen3.5:4b"
+provider = "ollama"
+role = "structured_generation_candidate"
+capability_status = "UNMEASURED"
+
+[models.qwen3_8b]
+model = "qwen3:8b"
+provider = "ollama"
+role = "distillation_candidate"
+capability_status = "UNMEASURED"
+
+[models.gemma4_12b]
+model = "gemma4:12b"
+provider = "ollama"
+role = "reasoning_candidate"
+capability_status = "UNMEASURED"
+
+[models.gemma3_1b]
+model = "gemma3-1b-it"
+provider = "ollama"
+role = "lightweight_intent_candidate"
+capability_status = "UNMEASURED"
+
+[models.gpt_oss_cloud]
+model = "gpt-oss:20b-cloud"
+provider = "ollama"
+role = "cloud_reasoning_candidate"
+capability_status = "UNMEASURED"
+local_inference = false
+remote_dispatch = false

@@ -1,0 +1,311 @@
+{
+  "$schema": "kuhul.micronaut.manifest/1",
+  "name": "KUHUL Intelligence Hub",
+  "version": "1.0.0",
+  "description": "Shared infrastructure manifest for the KUHUL dev stack and knumatic.com application layer.",
+
+  "domain": {
+    "infrastructure": "kuhul.dev",
+    "application": "knumatic.com",
+    "note": "kuhul.dev is the MCP gateway and Cloudflare Tunnel origin. knumatic.com is the commercial membership app. They share this manifest but never share session state."
+  },
+
+  "ports": {
+    "llama_server": {
+      "default": 8181,
+      "benchmark": 8080,
+      "profiles": {
+        "BENCHMARK_256":  { "ctx": 256,  "port": 8080 },
+        "BENCHMARK_512":  { "ctx": 512,  "port": 8080 },
+        "BENCHMARK_1024": { "ctx": 1024, "port": 8080 },
+        "GENERAL_USE":    { "ctx": 4096, "port": 8181 },
+        "EXTENDED":       { "ctx": 8192, "port": 8181 },
+        "CONTINUE":       { "ctx": 20000, "port": 8181, "note": "continue allowance — model uses all tokens" }
+      }
+    },
+    "mcp_http":  8787,
+    "react_dev": 5173,
+    "gate":      9039,
+    "ollama":    11434
+  },
+
+  "object_server": {
+    "url":          "https://kuhul.dev/mcp",
+    "transport":    "streamable_http",
+    "cors_origin":  "https://knumatic.com",
+    "auth":         "hmac-hs256-jwt",
+    "public_admission": false,
+    "origin": {
+      "host": "127.0.0.1",
+      "port": 8787,
+      "path": "/mcp",
+      "url":  "http://127.0.0.1:8787/mcp",
+      "via":  "cloudflare_tunnel",
+      "note": "Cloudflare Tunnel routes kuhul.dev/mcp → 127.0.0.1:8787. Dev auth bypass MUST be disabled when tunnel is active."
+    }
+  },
+
+  "uri_routes": [
+    {
+      "pattern":   "micronaut://v1/project/compare",
+      "handler":   "metric.unit_contribution",
+      "widget":    "metric_comparison",
+      "phase":     "Ch'en",
+      "transport": "streamable_http"
+    },
+    {
+      "pattern":   "micronaut://v1/project/margin",
+      "handler":   "metric.unit_contribution",
+      "widget":    "metric_detail",
+      "phase":     "Sek",
+      "transport": "streamable_http"
+    },
+    {
+      "pattern":   "micronaut://v1/project/forecast",
+      "handler":   "metric.forecast",
+      "widget":    "metric_forecast",
+      "phase":     "Ch'en",
+      "transport": "streamable_http",
+      "implemented": false
+    },
+    {
+      "pattern":   "kuhul.dev/mcp",
+      "target":    "http://127.0.0.1:8787/mcp",
+      "via":       "cloudflare_tunnel",
+      "transport": "streamable_http"
+    },
+    {
+      "pattern":   "knumatic.com/*",
+      "target":    "http://localhost:5173",
+      "via":       "react_dev",
+      "transport": "http",
+      "env":       "dev"
+    }
+  ],
+
+  "bindings": {
+    "micronaut": [
+      {
+        "uri":     "micronaut://v1/project/compare",
+        "handler": "metric.unit_contribution",
+        "widget":  "metric_comparison",
+        "phase":   "Ch'en",
+        "title":   "Unit contribution by project",
+        "implemented": true,
+        "graph_route": [
+          { "from": "Variable costs",      "relation": "candidate_cost_pressure",  "to": "Contribution margin" },
+          { "from": "Contribution margin", "relation": "candidate_contribution",    "to": "Cash flow" }
+        ]
+      },
+      {
+        "uri":     "micronaut://v1/project/margin",
+        "handler": "metric.unit_contribution",
+        "widget":  "metric_detail",
+        "phase":   "Sek",
+        "title":   "Unit contribution",
+        "implemented": true,
+        "graph_route": [
+          { "from": "Variable costs", "relation": "candidate_cost_pressure", "to": "Contribution margin" }
+        ]
+      },
+      {
+        "uri":     "micronaut://v1/project/forecast",
+        "handler": "metric.forecast",
+        "widget":  "metric_forecast",
+        "phase":   "Ch'en",
+        "title":   "Projected contribution",
+        "implemented": false,
+        "graph_route": [
+          { "from": "Contribution margin", "relation": "candidate_contribution", "to": "Cash flow" }
+        ]
+      }
+    ],
+    "mcp_capabilities": [
+      { "name": "resolve_question",   "transports": ["stdio", "streamable_http"], "scope": "membership", "description": "AIML pattern match + capability routing for a natural language question" },
+      { "name": "aiml_match",         "transports": ["stdio", "streamable_http"], "scope": "membership", "description": "Single-pattern match against the live + built-in AIML bank" },
+      { "name": "aiml_srai",          "transports": ["stdio", "streamable_http"], "scope": "membership", "description": "Recursive SRAI resolution up to depth 4" },
+      { "name": "mathml_evaluate",    "transports": ["stdio", "streamable_http"], "scope": "membership", "description": "Evaluate a Content MathML expression against named bindings" },
+      { "name": "wcr_score",          "transports": ["stdio", "streamable_http"], "scope": "membership", "description": "Compute WCR (weight × confidence × relevance) via registered MathML file" },
+      { "name": "list_capabilities",  "transports": ["stdio", "streamable_http"], "scope": "membership", "description": "List all registered micronaut bindings and their implementation status" },
+      { "name": "gml_traverse",       "transports": ["stdio", "streamable_http"], "scope": "membership", "description": "BFS traversal of a .gml file from an optional start node" },
+      { "name": "grammar_distill",    "transports": ["stdio", "streamable_http"], "scope": "membership", "description": "Extract resolved AIML patterns from the session feed as grammar candidates" },
+      { "name": "grammar_edit_propose", "transports": ["stdio", "streamable_http"], "scope": "membership", "description": "Propose a model edit to a grammar or AIML file (proposal_only, appends to .github/model-edits.jsonl)" },
+      { "name": "fs_read",            "transports": ["stdio"],                     "scope": "local",      "description": "Read a file from the allowed project scope" },
+      { "name": "fs_list",            "transports": ["stdio"],                     "scope": "local",      "description": "List files in a directory within the allowed project scope" },
+      { "name": "session_set",        "transports": ["stdio"],                     "scope": "local",      "description": "Write a key-value pair to the in-process session store" },
+      { "name": "session_clear",      "transports": ["stdio"],                     "scope": "local",      "description": "Clear the in-process session store" }
+    ]
+  },
+
+  "cache": {
+    "strategies": {
+      "network_first":          { "ttl_seconds": 300,   "note": "Fresh data preferred; fall back to cache on failure" },
+      "stale_while_revalidate": { "ttl_seconds": 3600,  "note": "Serve cached immediately, refresh in background" },
+      "cache_first":            { "ttl_seconds": 86400, "note": "Serve cached; only fetch if missing" }
+    },
+    "routes": [
+      { "pattern": "/mcp",                     "strategy": "network_first",          "ttl_seconds": 0,     "note": "MCP calls are never cached — sessions are stateful" },
+      { "pattern": "/api/*",                   "strategy": "network_first",          "ttl_seconds": 300  },
+      { "pattern": "*.gml",                    "strategy": "stale_while_revalidate", "ttl_seconds": 3600 },
+      { "pattern": "grammar/*.gbnf",           "strategy": "stale_while_revalidate", "ttl_seconds": 3600 },
+      { "pattern": "*.aiml",                   "strategy": "stale_while_revalidate", "ttl_seconds": 3600 },
+      { "pattern": "/assets/*.svg",            "strategy": "cache_first",            "ttl_seconds": 86400 },
+      { "pattern": "/assets/*.png",            "strategy": "cache_first",            "ttl_seconds": 86400 },
+      { "pattern": "/assets/*.webp",           "strategy": "cache_first",            "ttl_seconds": 86400 },
+      { "pattern": "/assets/*.js",             "strategy": "cache_first",            "ttl_seconds": 86400 },
+      { "pattern": "/assets/*.css",            "strategy": "cache_first",            "ttl_seconds": 86400 },
+      { "pattern": "micronaut/manifest.json",  "strategy": "stale_while_revalidate", "ttl_seconds": 3600  }
+    ]
+  },
+
+  "storage": {
+    "schema_version": 1,
+    "note": "Browser uses IndexedDB; server/desktop uses SQLite. Schema is shared — same store names and key paths on both sides.",
+
+    "browser": {
+      "engine": "IndexedDB",
+      "databases": [
+        {
+          "name": "knumatic-content",
+          "version": 1,
+          "stores": [
+            { "name": "content",   "keyPath": "content_id" },
+            { "name": "revisions", "keyPath": "id" },
+            { "name": "assets",    "keyPath": "id" },
+            { "name": "outbox",    "keyPath": "id" },
+            { "name": "receipts",  "keyPath": "id" },
+            { "name": "metadata",  "keyPath": "id" }
+          ],
+          "sync_state_field": "synchronization.state",
+          "local_draft_only": true
+        },
+        {
+          "name": "kuhul-session",
+          "version": 1,
+          "stores": [
+            { "name": "grammar_patterns", "keyPath": "id",         "note": "Live AIML patterns accumulated this session" },
+            { "name": "capability_log",   "keyPath": "event_id",   "note": "MCP capability invocation audit trail" },
+            { "name": "feed_log",         "keyPath": "timestamp",  "note": "AIML match/srai feed for grammar_distill" }
+          ]
+        }
+      ]
+    },
+
+    "server": {
+      "engine": "SQLite",
+      "databases": [
+        {
+          "name": "kuhul-membership",
+          "note": "Server-side mirror of membership records and audit log",
+          "tables": [
+            { "name": "accounts",         "primary_key": "account_id" },
+            { "name": "entitlements",     "primary_key": "id",       "foreign_key": "account_id" },
+            { "name": "capability_audit", "primary_key": "event_id", "foreign_key": "account_id" },
+            { "name": "session_archive",  "primary_key": "session_id" }
+          ]
+        }
+      ]
+    },
+
+    "localStorage": {
+      "note": "Keys written directly by the app; not versioned in schema — treat as ephemeral UI state.",
+      "keys": [
+        { "key": "knumatic_ref",             "type": "string",  "purpose": "Referral source tracking — cleared after first auth attach" },
+        { "key": "knumatic_theme",           "type": "string",  "purpose": "User theme preference (dark/light/system)" },
+        { "key": "knumatic_accent",          "type": "string",  "purpose": "Accent color selection" },
+        { "key": "knumatic_signal_watch",    "type": "json",    "purpose": "Dismissed sports signal watch items (Set serialized)" }
+      ]
+    },
+
+    "sessionStorage": {
+      "note": "Tab-scoped, non-persistent. Never synced or shared.",
+      "keys": [
+        { "key": "vaiSynced",               "type": "flag",    "purpose": "VAI wallet sync done this session" },
+        { "key": "app-mfa-pkce:<appId>",    "type": "string",  "purpose": "PKCE code verifier for MFA flow — cleared after exchange" },
+        { "key": "gameday_scroll_<session>","type": "number",  "purpose": "GameDay scroll position restore" },
+        { "key": "ambient_dismissed",       "type": "json",    "purpose": "Ambient layer dismissed alert IDs" },
+        { "key": "ambient_prize_opened",    "type": "flag",    "purpose": "Prize panel opened this session" },
+        { "key": "ambient_alert_opened",    "type": "flag",    "purpose": "Alert panel opened this session" }
+      ]
+    }
+  },
+
+  "assets": {
+    "icons": {
+      "app_192":        "/icon-192.png",
+      "app_512":        "/icon-512.png",
+      "hub_logo":       "/knumatic-sports-hub-logo.png",
+      "website_logo":   "/knumatic-website-hub-logo.svg"
+    },
+    "svg": {
+      "phase_engine":   "/knumatic-phase-engine-hero.svg",
+      "ceo_bot":        "/assets/knumatic-ceo-bot.svg",
+      "kuhul_pi_hive":  "K'UHUL π hive.svg",
+      "gpu_hive":       "GPU compute hive.svg",
+      "probability_hive": "probability hive.svg",
+      "blackjack_hive": "blackjack hive.svg",
+      "phase_topology": "Recursive phase topology.svg",
+      "pi_evidence":    "kuhul-pi-evidence.svg",
+      "field_goal":     "field-goal.svg",
+      "missed_1":       "missed1.svg",
+      "missed_2":       "missed2.svg",
+      "turnover":       "turnover.svg",
+      "extra_p":        "extra-p.svg"
+    },
+    "images": {
+      "editorial": {
+        "signal_to_noise": "/images/editorial/signal-to-noise.webp",
+        "underdog":        "/images/editorial/underdog.webp",
+        "steve_young":     "/images/editorial/steve-young.webp",
+        "replacement":     "/images/editorial/replacement.webp",
+        "game_of_week":    "/images/editorial/game-of-the-week.webp",
+        "fusion":          "/images/editorial/fusion.webp",
+        "football_sidebar":"/images/editorial/football-sidebar.webp"
+      }
+    }
+  },
+
+  "models": {
+    "gguf": {
+      "note": "Local GGUF models served by llama-server via models.ps1",
+      "backend": "C:\\Users\\canna\\.llama-win-cpu-x64\\llama-server.exe",
+      "registry": [
+        { "id": "qwen-1.7b",  "path": "C:\\Users\\canna\\.models\\Qwen3-1.7B-Q4_K_M.gguf",    "ctx": 4096, "family": "qwen3",  "role": "primary_inference",           "status": "ACTIVE"     },
+        { "id": "qwen-4b",    "path": "C:\\Users\\canna\\.models\\Qwen3-4B-Q8_0.gguf",          "ctx": 4096, "family": "qwen3",  "role": "reasoning_candidate",        "status": "CANDIDATE"  },
+        { "id": "gemma-1b",   "path": "C:\\Users\\canna\\.models\\gemma-3-1B-it-QAT-Q4_0.gguf", "ctx": 2048, "family": "gemma3", "role": "lightweight_intent",         "status": "CANDIDATE"  },
+        { "id": "lfm-1.2b",   "path": "C:\\Users\\canna\\.models\\LFM2.5-1.2B-Instruct-Q8_0.gguf", "ctx": 4096, "family": "lfm2", "role": "structured_generation",   "status": "CANDIDATE"  }
+      ]
+    },
+    "ollama": {
+      "note": "Ollama-hosted models — SHADOW_ONLY or CANDIDATE until measured",
+      "endpoint": "http://127.0.0.1:11434",
+      "keep_alive": 0,
+      "automatic_promotion": false,
+      "registry": [
+        { "id": "deepseek-coder:6.7b",   "role": "coding_proposal",             "admission": "SHADOW_ONLY",  "status": "UNMEASURED" },
+        { "id": "qwen3.5:9b",            "role": "reasoning_candidate",         "admission": "CANDIDATE",    "status": "UNMEASURED" },
+        { "id": "qwen3.5:4b",            "role": "structured_generation",       "admission": "CANDIDATE",    "status": "UNMEASURED" },
+        { "id": "qwen3:8b",              "role": "distillation_candidate",      "admission": "CANDIDATE",    "status": "UNMEASURED" },
+        { "id": "gemma4:12b",            "role": "reasoning_candidate",         "admission": "CANDIDATE",    "status": "UNMEASURED" },
+        { "id": "gemma3-1b-it",          "role": "lightweight_intent",          "admission": "CANDIDATE",    "status": "UNMEASURED" },
+        { "id": "gpt-oss:20b-cloud",     "role": "cloud_reasoning",             "admission": "CANDIDATE",    "status": "UNMEASURED", "local_inference": false }
+      ]
+    }
+  },
+
+  "authority": {
+    "note": "Copied from XCFE boundary — read-only reference, not evaluated here.",
+    "execution":         false,
+    "dispatch":          false,
+    "mutation":          false,
+    "persistence":       false,
+    "automatic_promote": false,
+    "grammar_edit":      "proposal_only",
+    "forbidden": [
+      "ProposalToAutomaticApply",
+      "ProposalToAutomaticMerge",
+      "SemanticRouteToAuthority",
+      "URIStringToImplicitCapability"
+    ]
+  }
+}
