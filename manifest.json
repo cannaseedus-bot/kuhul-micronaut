@@ -37,6 +37,12 @@
     "cors_origin":  "https://knumatic.com",
     "auth":         "hmac-hs256-jwt",
     "public_admission": false,
+    "proxy": {
+      "path":   "/mcp",
+      "url":    "https://knumatic.com/mcp",
+      "status": "PROXY_PENDING",
+      "note":   "knumatic.com/mcp proxies to kuhul.dev/mcp. Treat kuhul.dev as canonical until proxy pass-through and authentication are verified. Set PROXY_ACTIVE=true in base44/functions/mcpProxy/entry.ts to enable."
+    },
     "origin": {
       "host": "127.0.0.1",
       "port": 8787,
